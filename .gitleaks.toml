@@ -1,0 +1,18 @@
+title = "Cordon"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "DLP/red-team fixtures and documented local demo tokens. These values are canaries for detectors, not production credentials."
+paths = [
+  '''(^|/)packages/.*/tests/.*''',
+  '''(^|/)apps/.*/tests/.*''',
+  '''(^|/)redteam/src/scenarios\.ts$''',
+  '''(^|/)apps/mock-upstream/src/.*''',
+]
+regexes = [
+  '''cordon-local-(client|operator|internal)''',
+  '''replace-me''',
+  '''REPLACE_ME''',
+]

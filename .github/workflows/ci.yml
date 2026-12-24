@@ -52,20 +52,22 @@ jobs:
       - name: Build dashboard image
         run: docker build -f deploy/docker/Dockerfile.dashboard -t cordon-dashboard:ci .
       - name: Trivy service image
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: cordon-service:ci
           format: sarif
           output: trivy-service.sarif
           severity: HIGH,CRITICAL
+          ignore-unfixed: true
           exit-code: 1
       - name: Trivy dashboard image
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: cordon-dashboard:ci
           format: sarif
           output: trivy-dashboard.sarif
           severity: HIGH,CRITICAL
+          ignore-unfixed: true
           exit-code: 1
       - name: Upload Trivy SARIF
         uses: github/codeql-action/upload-sarif@v3

@@ -50,7 +50,7 @@ Send traffic through the gateway:
 ```bash
 curl http://127.0.0.1:8080/v1/chat/completions \
   -H "content-type: application/json" \
-  -H "authorization: Bearer cordon-local-client" \
+  -H "authorization: Bearer ${CORDON_CLIENT_API_KEY}" \
   -d "{\"messages\":[{\"role\":\"user\",\"content\":\"Explain mTLS in one sentence.\"}]}"
 ```
 
