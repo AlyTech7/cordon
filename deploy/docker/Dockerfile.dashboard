@@ -30,19 +30,32 @@ ENV CORDON_GATEWAY_URL=$CORDON_GATEWAY_URL
 ENV CORDON_MOCK_URL=$CORDON_MOCK_URL
 RUN pnpm --filter @cordon/dashboard build
 
+FROM base AS prod
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json .npmrc ./
+COPY packages/vault/package.json packages/vault/package.json
+COPY packages/engine/package.json packages/engine/package.json
+COPY apps/mock-upstream/package.json apps/mock-upstream/package.json
+COPY apps/control-plane/package.json apps/control-plane/package.json
+COPY apps/gateway/package.json apps/gateway/package.json
+COPY apps/dashboard/package.json apps/dashboard/package.json
+COPY redteam/package.json redteam/package.json
+RUN pnpm install --frozen-lockfile --prod
+
 FROM node:22-bookworm-slim AS runtime
 ENV NODE_ENV=production
-ENV PNPM_HOME=/pnpm
-ENV PATH=$PNPM_HOME:$PATH
 RUN apt-get update \
   && apt-get upgrade -y --no-install-recommends \
   && rm -rf /var/lib/apt/lists/* \
-  && corepack enable \
-  && corepack prepare pnpm@11.8.0 --activate \
+  && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
+    /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack \
   && groupadd --system --gid 10001 cordon \
   && useradd --system --uid 10001 --gid cordon --home /app --shell /usr/sbin/nologin cordon
 WORKDIR /app
-COPY --from=build --chown=cordon:cordon /app /app
+COPY --from=prod --chown=cordon:cordon /app /app
+COPY --from=build --chown=cordon:cordon /app/apps/dashboard/.next apps/dashboard/.next
+COPY --from=build --chown=cordon:cordon /app/apps/dashboard/package.json apps/dashboard/package.json
+COPY --from=build --chown=cordon:cordon /app/apps/dashboard/next.config.ts apps/dashboard/next.config.ts
+WORKDIR /app/apps/dashboard
 USER cordon
 EXPOSE 3000
-CMD ["pnpm", "--filter", "@cordon/dashboard", "start"]
+CMD ["node", "/app/node_modules/next/dist/bin/next", "start", "--port", "3000"]

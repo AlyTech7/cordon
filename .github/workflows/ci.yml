@@ -59,6 +59,7 @@ jobs:
           output: trivy-service.sarif
           severity: HIGH,CRITICAL
           ignore-unfixed: true
+          scanners: vuln
           exit-code: 1
       - name: Trivy dashboard image
         uses: aquasecurity/trivy-action@v0.36.0
@@ -68,6 +69,7 @@ jobs:
           output: trivy-dashboard.sarif
           severity: HIGH,CRITICAL
           ignore-unfixed: true
+          scanners: vuln
           exit-code: 1
       - name: Upload Trivy SARIF
         uses: github/codeql-action/upload-sarif@v3

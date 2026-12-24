@@ -6,6 +6,9 @@ node_modules
 .github
 coverage
 redteam/results
+**/tests
+**/*.test.ts
+**/*.test.tsx
 *.log
 .env
 .env.*
