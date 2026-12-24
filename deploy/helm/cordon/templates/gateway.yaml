@@ -1,0 +1,74 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "cordon.fullname" . }}-gateway
+  labels:
+    {{- include "cordon.labels" . | nindent 4 }}
+    app.kubernetes.io/component: gateway
+spec:
+  replicas: {{ .Values.replicaCount.gateway }}
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: {{ .Release.Name }}
+      app.kubernetes.io/component: gateway
+  template:
+    metadata:
+      labels:
+        {{- include "cordon.labels" . | nindent 8 }}
+        app.kubernetes.io/component: gateway
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: {{ .Values.podSecurity.runAsUser }}
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: gateway
+          image: "{{ .Values.image.service.repository }}:{{ .Values.image.service.tag }}"
+          imagePullPolicy: {{ .Values.image.service.pullPolicy }}
+          command: ["node", "apps/gateway/dist/index.js"]
+          ports:
+            - name: http
+              containerPort: {{ .Values.service.gatewayPort }}
+          env:
+            - name: CORDON_GATEWAY_PORT
+              value: {{ .Values.service.gatewayPort | quote }}
+          envFrom:
+            - configMapRef:
+                name: {{ include "cordon.fullname" . }}-config
+            - secretRef:
+                name: {{ include "cordon.fullname" . }}-secrets
+          securityContext:
+            {{- include "cordon.securityContext" . | nindent 12 }}
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+          resources:
+            {{- toYaml .Values.resources.gateway | nindent 12 }}
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "cordon.fullname" . }}-gateway
+  labels:
+    {{- include "cordon.labels" . | nindent 4 }}
+    app.kubernetes.io/component: gateway
+spec:
+  selector:
+    app.kubernetes.io/instance: {{ .Release.Name }}
+    app.kubernetes.io/component: gateway
+  ports:
+    - name: http
+      port: {{ .Values.service.gatewayPort }}
+      targetPort: http

@@ -1,0 +1,43 @@
+apiVersion: cordon/v1
+kind: PolicyBundle
+metadata:
+  name: redteam-bench
+  version: 1.0.0
+spec:
+  enforcement: enforce
+  failMode: closed
+  dlp:
+    secrets: BLOCK
+    pii: TOKENIZE
+    pci: TOKENIZE
+  injection:
+    blockThreshold: 75
+    alertThreshold: 40
+    grayZoneMin: 40
+    grayZoneMax: 70
+    enableSemanticClassifier: false
+  taint:
+    outboundTools:
+      - http_request
+      - send_email
+      - execute_shell
+      - git_push
+    action: BLOCK
+  canary:
+    enabled: true
+    injectIntoSystemPrompt: true
+  tools:
+    ssrf: true
+    shell: true
+    sqli: true
+    pathTraversal: true
+    denyByDefaultUnknownTools: false
+    allowedTools: []
+  mcp:
+    blockOnPoison: true
+    blockOnRugPull: true
+    requirePinBeforeCall: true
+  budgets:
+    maxRequestsPerMinute: 100000
+    maxTokensPerDay: 100000000
+    maxUsdPerDay: 10000

@@ -1,0 +1,6 @@
+apiVersion: v2
+name: cordon
+description: Zero-Trust AI and agentic security firewall
+type: application
+version: 0.1.0
+appVersion: "0.1.0"

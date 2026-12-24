@@ -1,0 +1,93 @@
+replicaCount:
+  gateway: 2
+  controlPlane: 2
+  dashboard: 2
+  mockUpstream: 1
+
+image:
+  service:
+    repository: cordon-service
+    tag: "0.1.0"
+    pullPolicy: IfNotPresent
+  dashboard:
+    repository: cordon-dashboard
+    tag: "0.1.0"
+    pullPolicy: IfNotPresent
+
+service:
+  gatewayPort: 8080
+  controlPort: 8082
+  dashboardPort: 3000
+  mockPort: 8081
+
+policy:
+  allowUnsigned: false
+  failMode: closed
+  path: /app/policies/default.yaml
+
+secrets:
+  internalToken: ""
+  operatorToken: ""
+  clientApiKey: ""
+  vaultKey: ""
+  canarySecret: ""
+  sessionSecret: ""
+
+autoscaling:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 6
+  targetCPUUtilizationPercentage: 70
+
+pdb:
+  enabled: true
+  minAvailable: 1
+
+networkPolicy:
+  enabled: true
+
+serviceMonitor:
+  enabled: false
+  interval: 30s
+
+redis:
+  enabled: true
+  url: redis://cordon-redis:6379
+
+postgres:
+  enabled: false
+  url: ""
+
+ingress:
+  enabled: false
+  className: nginx
+  host: cordon.local
+
+resources:
+  gateway:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+  controlPlane:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+  dashboard:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+
+podSecurity:
+  runAsNonRoot: true
+  runAsUser: 10001
+  readOnlyRootFilesystem: true
+  allowPrivilegeEscalation: false

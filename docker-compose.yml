@@ -1,0 +1,154 @@
+name: cordon
+
+x-hardened: &hardened
+  restart: unless-stopped
+  security_opt:
+    - no-new-privileges:true
+  cap_drop:
+    - ALL
+  read_only: true
+  tmpfs:
+    - /tmp:rw,noexec,nosuid,size=64m
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "3"
+
+services:
+  redis:
+    image: redis:7.4-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks: [data]
+    <<: *hardened
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: cordon
+      POSTGRES_PASSWORD: cordon
+      POSTGRES_DB: cordon
+    volumes:
+      - cordon-pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cordon -d cordon"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks: [data]
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+
+  mock-upstream:
+    build:
+      context: .
+      dockerfile: deploy/docker/Dockerfile.service
+    command: ["node", "apps/mock-upstream/dist/index.js"]
+    environment:
+      CORDON_MOCK_HOST: 0.0.0.0
+      CORDON_MOCK_PORT: "8081"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8081/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    networks: [edge, data]
+    <<: *hardened
+
+  control-plane:
+    build:
+      context: .
+      dockerfile: deploy/docker/Dockerfile.service
+    command: ["node", "apps/control-plane/dist/index.js"]
+    environment:
+      CORDON_CONTROL_HOST: 0.0.0.0
+      CORDON_CONTROL_PORT: "8082"
+      CORDON_INTERNAL_TOKEN: ${CORDON_INTERNAL_TOKEN:-cordon-local-internal}
+      CORDON_OPERATOR_TOKEN: ${CORDON_OPERATOR_TOKEN:-cordon-local-operator}
+      CORDON_DATABASE_URL: postgres://cordon:cordon@postgres:5432/cordon
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8082/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    networks: [edge, data]
+    <<: *hardened
+
+  gateway:
+    build:
+      context: .
+      dockerfile: deploy/docker/Dockerfile.service
+    command: ["node", "apps/gateway/dist/index.js"]
+    environment:
+      CORDON_GATEWAY_HOST: 0.0.0.0
+      CORDON_GATEWAY_PORT: "8080"
+      CORDON_UPSTREAM_URL: http://mock-upstream:8081
+      CORDON_MCP_UPSTREAM_URL: http://mock-upstream:8081
+      CORDON_CONTROL_PLANE_URL: http://control-plane:8082
+      CORDON_INTERNAL_TOKEN: ${CORDON_INTERNAL_TOKEN:-cordon-local-internal}
+      CORDON_OPERATOR_TOKEN: ${CORDON_OPERATOR_TOKEN:-cordon-local-operator}
+      CORDON_CLIENT_API_KEY: ${CORDON_CLIENT_API_KEY:-cordon-local-client}
+      CORDON_REDIS_URL: redis://redis:6379
+      CORDON_POLICY_PATH: /app/policies/default.yaml
+      CORDON_ALLOW_UNSIGNED_POLICY: ${CORDON_ALLOW_UNSIGNED_POLICY:-true}
+      CORDON_FAIL_MODE: closed
+      CORDON_VAULT_KEY: ${CORDON_VAULT_KEY:-}
+      CORDON_CANARY_SECRET: ${CORDON_CANARY_SECRET:-}
+    depends_on:
+      mock-upstream:
+        condition: service_healthy
+      control-plane:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    ports:
+      - "8080:8080"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    networks: [edge, data]
+    <<: *hardened
+
+  dashboard:
+    build:
+      context: .
+      dockerfile: deploy/docker/Dockerfile.dashboard
+    environment:
+      CORDON_CONTROL_PLANE_URL: http://control-plane:8082
+      CORDON_GATEWAY_URL: http://gateway:8080
+      CORDON_MOCK_URL: http://mock-upstream:8081
+      CORDON_OPERATOR_TOKEN: ${CORDON_OPERATOR_TOKEN:-cordon-local-operator}
+      CORDON_CLIENT_API_KEY: ${CORDON_CLIENT_API_KEY:-cordon-local-client}
+    depends_on:
+      gateway:
+        condition: service_healthy
+      control-plane:
+        condition: service_healthy
+    ports:
+      - "3000:3000"
+    networks: [edge]
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m
+      - /app/apps/dashboard/.next/cache:rw,nosuid,size=64m
+    <<: *hardened
+
+networks:
+  edge:
+    driver: bridge
+  data:
+    driver: bridge
+    internal: true
+
+volumes:
+  cordon-pg:

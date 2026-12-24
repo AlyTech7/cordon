@@ -1,0 +1,15 @@
+node_modules
+**/node_modules
+**/dist
+**/.next
+.git
+.github
+coverage
+redteam/results
+*.log
+.env
+.env.*
+apps/dashboard/.next
+deploy/terraform/.terraform
+deploy/terraform/*.tfstate
+deploy/terraform/*.tfstate.*

@@ -1,0 +1,24 @@
+{
+  "name": "@cordon/redteam",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Cordon adversarial evaluation harness and latency bench",
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "suite": "tsx src/run.ts",
+    "bench": "tsx src/bench.ts",
+    "test": "tsx src/run.ts --quick"
+  },
+  "dependencies": {
+    "@cordon/control-plane": "workspace:*",
+    "@cordon/gateway": "workspace:*",
+    "@cordon/mock-upstream": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2"
+  }
+}

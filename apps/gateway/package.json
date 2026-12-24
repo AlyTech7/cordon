@@ -1,0 +1,34 @@
+{
+  "name": "@cordon/gateway",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Cordon data-plane reverse proxy for LLM APIs and MCP",
+  "type": "module",
+  "main": "./dist/index.js",
+  "exports": {
+    ".": "./dist/index.js",
+    "./server": "./dist/server.js",
+    "./config": "./dist/config.js"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "start": "tsx src/index.ts",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@cordon/engine": "workspace:*",
+    "@cordon/vault": "workspace:*",
+    "fastify": "^5.2.1",
+    "ioredis": "^5.4.2",
+    "zod": "^3.24.1"
+  },
+  "devDependencies": {
+    "@cordon/control-plane": "workspace:*",
+    "@cordon/mock-upstream": "workspace:*",
+    "@types/node": "^22.10.2",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8"
+  }
+}

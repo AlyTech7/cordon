@@ -1,0 +1,63 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "cordon.fullname" . }}-mock-upstream
+  labels:
+    {{- include "cordon.labels" . | nindent 4 }}
+    app.kubernetes.io/component: mock-upstream
+spec:
+  replicas: {{ .Values.replicaCount.mockUpstream }}
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: {{ .Release.Name }}
+      app.kubernetes.io/component: mock-upstream
+  template:
+    metadata:
+      labels:
+        {{- include "cordon.labels" . | nindent 8 }}
+        app.kubernetes.io/component: mock-upstream
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: {{ .Values.podSecurity.runAsUser }}
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: mock-upstream
+          image: "{{ .Values.image.service.repository }}:{{ .Values.image.service.tag }}"
+          imagePullPolicy: {{ .Values.image.service.pullPolicy }}
+          command: ["node", "apps/mock-upstream/dist/index.js"]
+          ports:
+            - name: http
+              containerPort: {{ .Values.service.mockPort }}
+          env:
+            - name: CORDON_MOCK_PORT
+              value: {{ .Values.service.mockPort | quote }}
+          securityContext:
+            {{- include "cordon.securityContext" . | nindent 12 }}
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "cordon.fullname" . }}-mock-upstream
+  labels:
+    {{- include "cordon.labels" . | nindent 4 }}
+    app.kubernetes.io/component: mock-upstream
+spec:
+  selector:
+    app.kubernetes.io/instance: {{ .Release.Name }}
+    app.kubernetes.io/component: mock-upstream
+  ports:
+    - name: http
+      port: {{ .Values.service.mockPort }}
+      targetPort: http

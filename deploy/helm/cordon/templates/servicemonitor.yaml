@@ -1,0 +1,20 @@
+{{- if .Values.serviceMonitor.enabled }}
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: {{ include "cordon.fullname" . }}-control-plane
+  labels:
+    {{- include "cordon.labels" . | nindent 4 }}
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: {{ .Release.Name }}
+      app.kubernetes.io/component: control-plane
+  endpoints:
+    - port: http
+      path: /metrics
+      interval: {{ .Values.serviceMonitor.interval }}
+      bearerTokenSecret:
+        name: {{ include "cordon.fullname" . }}-secrets
+        key: CORDON_OPERATOR_TOKEN
+{{- end }}

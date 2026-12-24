@@ -1,0 +1,22 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "cordon.fullname" . }}-config
+  labels:
+    {{- include "cordon.labels" . | nindent 4 }}
+data:
+  CORDON_FAIL_MODE: {{ .Values.policy.failMode | quote }}
+  CORDON_CORS_ORIGINS: {{ printf "http://%s-dashboard:%v" (include "cordon.fullname" .) .Values.service.dashboardPort | quote }}
+  CORDON_ALLOW_UNSIGNED_POLICY: {{ .Values.policy.allowUnsigned | quote }}
+  CORDON_POLICY_PATH: {{ .Values.policy.path | quote }}
+  CORDON_CONTROL_PLANE_URL: {{ printf "http://%s-control-plane:%v" (include "cordon.fullname" .) .Values.service.controlPort | quote }}
+  CORDON_GATEWAY_URL: {{ printf "http://%s-gateway:%v" (include "cordon.fullname" .) .Values.service.gatewayPort | quote }}
+  CORDON_MOCK_URL: {{ printf "http://%s-mock-upstream:%v" (include "cordon.fullname" .) .Values.service.mockPort | quote }}
+  CORDON_UPSTREAM_URL: {{ printf "http://%s-mock-upstream:%v" (include "cordon.fullname" .) .Values.service.mockPort | quote }}
+  CORDON_MCP_UPSTREAM_URL: {{ printf "http://%s-mock-upstream:%v" (include "cordon.fullname" .) .Values.service.mockPort | quote }}
+  {{- if .Values.redis.enabled }}
+  CORDON_REDIS_URL: {{ .Values.redis.url | quote }}
+  {{- end }}
+  {{- if .Values.postgres.enabled }}
+  CORDON_DATABASE_URL: {{ .Values.postgres.url | quote }}
+  {{- end }}
